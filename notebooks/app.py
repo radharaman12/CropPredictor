@@ -6,16 +6,20 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 
 # =========================
-# CONFIG
+# CONFIG & PATHS
 # =========================
 st.set_page_config(page_title="Smart Crop Yield App", page_icon="🌾", layout="wide")
+
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+DATA_PATH = os.path.join(BASE_DIR, "data", "crop_yield.csv")
+MODELS_DIR = os.path.join(BASE_DIR, "models")
 
 # =========================
 # CACHED DATA LOADING
 # =========================
 @st.cache_data
 def load_data():
-    df = pd.read_csv("../data/crop_yield.csv")
+    df = pd.read_csv(DATA_PATH)
     return df
 
 @st.cache_data
@@ -98,8 +102,9 @@ with tab1:
 with tab2:
     st.header("Model Performance Leaderboard")
 
-    if os.path.exists("../models/model_comparison.csv"):
-        results_df = pd.read_csv("../models/model_comparison.csv")
+    model_comp_path = os.path.join(MODELS_DIR, "model_comparison.csv")
+    if os.path.exists(model_comp_path):
+        results_df = pd.read_csv(model_comp_path)
         results_df = results_df.sort_values(by="R2 Score", ascending=False)
         results_df.set_index("Model", inplace=True)
 
@@ -148,8 +153,8 @@ with tab3:
 
         models = ["linear", "ridge", "decision_tree", "random_forest", "gradient_boosting", "knn", "xgboost"]
         
-        if os.path.exists("../models/model_comparison.csv"):
-            best_model_name = pd.read_csv("../models/model_comparison.csv").sort_values(by="R2 Score", ascending=False).iloc[0]["Model"]
+        if os.path.exists(model_comp_path):
+            best_model_name = pd.read_csv(model_comp_path).sort_values(by="R2 Score", ascending=False).iloc[0]["Model"]
         else:
             best_model_name = "random_forest"
             
@@ -175,7 +180,7 @@ with tab3:
 
         if model_option == "Use Best Model":
             try:
-                model = joblib.load(f"../models/{best_model_name}.pkl")
+                model = joblib.load(os.path.join(MODELS_DIR, f"{best_model_name}.pkl"))
                 pred = model.predict(input_df_encoded)[0]
                 
                 col_res1, col_res2 = st.columns([1, 2])
@@ -191,7 +196,7 @@ with tab3:
             results = {}
             for m in models:
                 try:
-                    model = joblib.load(f"../models/{m}.pkl")
+                    model = joblib.load(os.path.join(MODELS_DIR, f"{m}.pkl"))
                     pred = model.predict(input_df_encoded)[0]
                     results[m] = round(pred, 2)
                 except Exception:
